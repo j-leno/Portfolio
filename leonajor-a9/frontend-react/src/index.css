@@ -1,0 +1,71 @@
+body {
+background-color:beige;
+color: brown;
+font-family: sans-serif;
+margin: 0;
+padding: 0; }
+
+header, footer, main {
+padding: 2%;
+background-color: greenyellow;
+color: midnightblue;
+margin: 0;}
+
+nav a {
+color: midnightblue;
+background-color: mintcream;
+margin: 0.4%;
+padding: 0.4%;
+text-decoration: none;
+border: 3px solid greenyellow} 
+
+nav a:hover {
+margin: 0.4%;
+padding: 0.4%; 
+color: midnightblue;
+background-color: mintcream;
+text-decoration: none;
+border: 3px solid greenyellow}
+
+nav a:visited {
+margin: 1%;
+padding: 0.4%;
+color: midnightblue;
+background-color: mintcream;
+border: 3px solid greenyellow;
+}
+
+
+tr td {border: 3px solid red;
+padding: 3%;}
+tr th {border: 3px solid red;
+padding: 3%;}
+
+h1 {font-size:large;
+font-family:  sans-serif;}
+h2 {font-size:medium;
+font-family:  sans-serif;}
+
+dt {font-weight: bold;}
+
+table {padding: 3%; border-collapse: collapse; width: 50%; text-align: center;}
+thead {border: 3px dotted orangered;
+padding: 3%;}
+
+input {
+padding: 2%;
+width: 10 rem;
+}
+
+button {
+padding: 3%
+}
+
+form {
+display: flex;
+flex-direction: row;
+gap: 1rem;
+align-items: center;
+}
+
+
