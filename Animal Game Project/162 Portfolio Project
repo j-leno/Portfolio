@@ -1,0 +1,299 @@
+# Author: Jordan Leonard
+# GitHub username: j-leno
+# Date: 6/5/2025
+# Description: A program that runs an abstract board game involving 4 different types of board game pieces. It includes the AnimalGame and the Pieces class, from which the four game piece types inherit from.
+
+class AnimalGame:
+    """Represents the AnimalGame game configuration, including the game board, the turn taking in the game."""
+    def __init__(self):
+        """Creates the AnimalGame instance with the state of the game, the current turn being played, and the game board being played on."""
+        self._game_state = "UNFINISHED"
+        self._which_turn = "TANGERINE"
+        self._game_board = self.create_board()
+        self._setup_pieces()
+
+    def create_board(self):
+        """Creates the game board to be played on."""
+        board = []
+        for _ in range(7):
+            row = []
+            for _ in range(7):
+                row.append(None)
+            board.append(row)
+        return board
+
+    def _setup_pieces(self):
+        """Places the starting pieces on the board."""
+        order = [Chinchilla, Wombat, Emu, Cuttlefish, Emu, Wombat, Chinchilla]
+
+        # Tangerine row (row 0)
+        for col in range(7):
+            self._game_board[0][col] = order[col]("TANGERINE")
+
+        # Amethyst row (row 6)
+        for col in range(7):
+            self._game_board[6][col] = order[col]("AMETHYST")
+
+    def _return_piece(self, piece_location):
+        """Helper function that shows the position of the pieces on the game board."""
+        row = int(piece_location[1:]) - 1
+        letters = "abcdefg"
+        column = 0
+        for i in range(7):
+            if letters[i] == piece_location[0].lower():
+                column = i
+                break
+        return row, column
+
+    def _get_game_piece(self, position):
+        """Helper function that returns the current piece on the board."""
+        row, column = self._return_piece(position)
+        return self._game_board[row][column]
+
+    def get_game_state(self):
+        """Returns the current game state."""
+        return self._game_state
+
+    def make_move(self, move_from, move_to):
+        """Checks to see if the next move can be played."""
+        if self._game_state != "UNFINISHED":
+            return False
+
+        game_piece = self._get_game_piece(move_from)
+        if game_piece is None:
+            return False
+
+        if game_piece.get_piece_color() != self._which_turn:
+            return False
+
+        from_row, from_column = self._return_piece(move_from)
+        to_row, to_column = self._return_piece(move_to)
+
+        if not game_piece.legal_move(self._game_board, from_row, from_column, to_row, to_column):
+            return False
+
+        captured_piece = self._game_board[to_row][to_column]
+        if captured_piece is not None and captured_piece.get_piece_color() == self._which_turn:
+            return False
+
+        # Make the move
+        self._game_board[to_row][to_column] = game_piece
+        self._game_board[from_row][from_column] = None
+
+        # Check for cuttlefish capture
+        if captured_piece is not None and captured_piece.get_piece_type() == "cuttlefish":
+            if captured_piece.get_piece_color() == "TANGERINE":
+                self._game_state = "AMETHYST_WON"
+            else:
+                self._game_state = "TANGERINE_WON"
+            return True
+
+        # Switch turns
+        if self._which_turn == "TANGERINE":
+            self._which_turn = "AMETHYST"
+        else:
+            self._which_turn = "TANGERINE"
+
+        return True
+
+    def print_board(self):
+        """Prints a board of the current game state."""
+        print("\n      a    b    c    d    e    f    g")
+        print("   +----+----+----+----+----+----+----+")
+
+        for row in range(6, -1, -1):
+            line = " " + str(row + 1) + " |"
+            for col in range(7):
+                piece = self._game_board[row][col]
+                if piece is None:
+                    cell = " .. "
+                else:
+                    color = piece.get_piece_color()[0]  # T or A
+                    ptype = piece.get_piece_type()[0]  # c, w, e, c
+                    cell = " " + color + ptype + " "
+                line += cell + "|"
+            print(line)
+            print("   +----+----+----+----+----+----+----+")
+        print()
+
+
+class Pieces:
+    """Represents the Pieces class, from which the game pieces inherit from."""
+    def __init__(self, piece_color):
+        """Creates the Pieces class."""
+        self._piece_color = piece_color
+        self._type = None
+
+    def get_piece_color(self):
+        """Returns the color of the piece."""
+        return self._piece_color
+
+    def get_piece_type(self):
+        """Returns the type of the piece."""
+        return self._type
+
+    def legal_move(self, board, from_row, from_column, to_row, to_column):
+        """Returns True if the move is valid."""
+        return False
+
+    def _blocked_pieces(self, board, from_row, from_column, to_row, to_column):
+        """Returns True if the move is clear."""
+        def step(a, b):
+            if b > a:
+                return 1
+            if b < a:
+                return -1
+            return 0
+
+        row_step = step(from_row, to_row)
+        col_step = step(from_column, to_column)
+
+        r = from_row + row_step
+        c = from_column + col_step
+
+        while r != to_row or c != to_column:
+            if board[r][c] is not None:
+                return False
+            r += row_step
+            c += col_step
+
+        return True
+
+
+class Chinchilla(Pieces):
+    """Represents the class for the Chinchilla piece type."""
+    def __init__(self, piece_color):
+        super().__init__(piece_color)
+        self._type = "chinchilla"
+
+    def legal_move(self, board, from_row, from_column, to_row, to_column):
+        dr = to_row - from_row
+        dc = to_column - from_column
+
+        # 1 diagonal
+        if (dr == 1 or dr == -1) and (dc == 1 or dc == -1):
+            return self._blocked_pieces(board, from_row, from_column, to_row, to_column)
+
+        # 1 orthogonal
+        if (dr == 1 or dr == -1) and dc == 0:
+            return self._blocked_pieces(board, from_row, from_column, to_row, to_column)
+
+        if (dc == 1 or dc == -1) and dr == 0:
+            return self._blocked_pieces(board, from_row, from_column, to_row, to_column)
+
+        return False
+
+
+class Wombat(Pieces):
+    """Represents the class for the Wombat piece type."""
+    def __init__(self, piece_color):
+        super().__init__(piece_color)
+        self._type = "wombat"
+
+    def legal_move(self, board, from_row, from_column, to_row, to_column):
+        dr = to_row - from_row
+        dc = to_column - from_column
+
+        # Full 4 orthogonal (jumping)
+        if (dr == 4 and dc == 0) or (dr == -4 and dc == 0) or \
+           (dr == 0 and dc == 4) or (dr == 0 and dc == -4):
+            return True
+
+        # 1 diagonal
+        if (dr == 1 or dr == -1) and (dc == 1 or dc == -1):
+            return True
+
+        return False
+
+
+class Emu(Pieces):
+    """Represents the class for the Emu piece type."""
+    def __init__(self, piece_color):
+        super().__init__(piece_color)
+        self._type = "emu"
+
+    def legal_move(self, board, from_row, from_column, to_row, to_column):
+        dr = to_row - from_row
+        dc = to_column - from_column
+
+        # 1 diagonal
+        if (dr == 1 or dr == -1) and (dc == 1 or dc == -1):
+            return True
+
+        # Horizontal sliding up to 3
+        if dr == 0 and (dc == 1 or dc == 2 or dc == 3 or dc == -1 or dc == -2 or dc == -3):
+            return self._blocked_pieces(board, from_row, from_column, to_row, to_column)
+
+        # Vertical sliding up to 3
+        if dc == 0 and (dr == 1 or dr == 2 or dr == 3 or dr == -1 or dr == -2 or dr == -3):
+            return self._blocked_pieces(board, from_row, from_column, to_row, to_column)
+
+        return False
+
+
+class Cuttlefish(Pieces):
+    """Represents the class for the Cuttlefish piece type."""
+    def __init__(self, piece_color):
+        super().__init__(piece_color)
+        self._type = "cuttlefish"
+
+    def legal_move(self, board, from_row, from_column, to_row, to_column):
+        dr = to_row - from_row
+        dc = to_column - from_column
+
+        # 1 orthogonal
+        if (dr == 1 or dr == -1) and dc == 0:
+            return True
+        if (dc == 1 or dc == -1) and dr == 0:
+            return True
+
+        # 2 diagonal jumping
+        if (dr == 2 or dr == -2) and (dc == 2 or dc == -2):
+            return True
+
+        return False
+
+
+#Plays a simulated game.
+
+def play_game():
+    game = AnimalGame()
+    print("Welcome to AnimalGame!")
+    game.print_board()
+
+    while game.get_game_state() == "UNFINISHED":
+        print("Current turn:", game._which_turn)
+        move_input = input("Enter move (e.g., a1 a2) or 'q' to quit: ")
+
+        if move_input == "q":
+            print("Game quit.")
+            return
+
+        parts = move_input.split()
+        if len(parts) != 2:
+            print("Invalid input format. Use: a1 a2")
+            continue
+
+        move_from = parts[0]
+        move_to = parts[1]
+
+        result = game.make_move(move_from, move_to)
+        if not result:
+            print("Illegal move. Try again.")
+            continue
+
+        game.print_board()
+        print("Game state:", game.get_game_state())
+        print("--------------------")
+
+    print("Final game state:", game.get_game_state())
+
+
+play_game()
+
+
+
+#game = AnimalGame()
+#print("Initialize Game:", game.get_game_state())
+#print("Moved Piece Result:", game.make_move("a1", "a2"))
+#print("New State:", game.get_game_state())
